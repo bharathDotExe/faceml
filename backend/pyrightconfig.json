@@ -1,0 +1,16 @@
+{
+  "pythonVersion": "3.13",
+  "venvPath": "c:/Users/bhara",
+  "venv": ".venv",
+  "pythonPlatform": "Windows",
+  "extraPaths": [
+    "."
+  ],
+  "include": [
+    "."
+  ],
+  "exclude": [
+    "**/__pycache__"
+  ],
+  "reportMissingModuleSource": "none"
+}

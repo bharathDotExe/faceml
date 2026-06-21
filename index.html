@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- SVG gradient defs (must be in body for canvas gradient access) -->
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FaceML — Smart Classroom Recognition</title>
+  <meta name="description" content="AI-powered face recognition system for classroom attendance and student management." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div id="loading-screen" class="loading-screen">
+    <div class="loading-content">
+      <div class="loading-logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="48" height="48" rx="14" fill="url(#logoGrad)"/>
+            <path d="M14 18C14 15.79 15.79 14 18 14H30C32.21 14 34 15.79 34 18V30C34 32.21 32.21 34 30 34H18C15.79 34 14 32.21 14 30V18Z" stroke="white" stroke-width="1.5" fill="none"/>
+            <circle cx="24" cy="22" r="4" stroke="white" stroke-width="1.5" fill="none"/>
+            <path d="M16 32C17.5 29 20.5 27 24 27C27.5 27 30.5 29 32 32" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M14 14 L18 14 M14 14 L14 18" stroke="#007AFF" stroke-width="2" stroke-linecap="round"/>
+            <path d="M34 14 L30 14 M34 14 L34 18" stroke="#007AFF" stroke-width="2" stroke-linecap="round"/>
+            <path d="M14 34 L18 34 M14 34 L14 30" stroke="#007AFF" stroke-width="2" stroke-linecap="round"/>
+            <path d="M34 34 L30 34 M34 34 L34 30" stroke="#007AFF" stroke-width="2" stroke-linecap="round"/>
+            <defs>
+              <linearGradient id="logoGrad" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#007AFF"/>
+                <stop offset="1" stop-color="#5856D6"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <h1 class="loading-title">FaceML</h1>
+          <p class="loading-sub">Smart Classroom Recognition</p>
+        </div>
+      </div>
+      <div class="loading-bar-wrap">
+        <div class="loading-bar" id="loading-bar"></div>
+      </div>
+      <p class="loading-status" id="loading-status">Initializing AI models...</p>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Confirm Modal -->
+  <div id="confirm-modal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="modal-icon" id="modal-icon">⚠️</div>
+      <h3 id="modal-title">Confirm Action</h3>
+      <p id="modal-body">Are you sure?</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="modal-cancel">Cancel</button>
+        <button class="btn btn-danger" id="modal-confirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dynamic Background Blobs -->
+  <div class="bg-blobs">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <!-- App Shell -->
+  <div id="app" class="app hidden">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="9" fill="url(#sbGrad)"/><path d="M9 12C9 10.34 10.34 9 12 9H20C21.66 9 23 10.34 23 12V20C23 21.66 21.66 23 20 23H12C10.34 23 9 21.66 9 20V12Z" stroke="white" stroke-width="1.2" fill="none"/><circle cx="16" cy="15" r="2.5" stroke="white" stroke-width="1.2" fill="none"/><path d="M11 21.5C11.8 19.8 13.8 18.5 16 18.5C18.2 18.5 20.2 19.8 21 21.5" stroke="white" stroke-width="1.2" stroke-linecap="round"/><defs><linearGradient id="sbGrad" x1="0" y1="0" x2="32" y2="32"><stop stop-color="#007AFF"/><stop offset="1" stop-color="#5856D6"/></linearGradient></defs></svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">FaceML</span>
+          <span class="brand-tag">Classroom</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="#" class="nav-item active" data-view="dashboard" id="nav-dashboard">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          </span>
+          <span class="nav-label">Dashboard</span>
+        </a>
+        <a href="#" class="nav-item" data-view="recognition" id="nav-recognition">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12C2 12 5 5 12 5C19 5 22 12 22 12C22 12 19 19 12 19C5 19 2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </span>
+          <span class="nav-label">Recognition</span>
+          <span class="nav-badge" id="recognition-badge" style="display:none">LIVE</span>
+        </a>
+        <a href="#" class="nav-item" data-view="register" id="nav-register">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+          </span>
+          <span class="nav-label">Register</span>
+        </a>
+        <a href="#" class="nav-item" data-view="students" id="nav-students">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </span>
+          <span class="nav-label">Students</span>
+        </a>
+        <a href="#" class="nav-item" data-view="history" id="nav-history">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </span>
+          <span class="nav-label">History</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="system-status">
+          <div class="status-dot" id="engine-status-dot"></div>
+          <span id="engine-status-text">Loading engine...</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+      <!-- ==================== DASHBOARD ==================== -->
+      <section class="view" id="view-dashboard">
+        <div class="view-header">
+          <div>
+            <h2 class="view-title">Dashboard</h2>
+            <p class="view-subtitle">Real-time overview of your classroom</p>
+          </div>
+          <div class="header-actions">
+            <div class="date-display" id="dashboard-date"></div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon stat-icon--blue">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div class="stat-info">
+              <div class="stat-number" id="stat-total-students">0</div>
+              <div class="stat-label">Registered Students</div>
+            </div>
+            <div class="stat-trend up" id="stat-students-trend"></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon stat-icon--green">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12C2 12 5 5 12 5C19 5 22 12 22 12C22 12 19 19 12 19C5 19 2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </div>
+            <div class="stat-info">
+              <div class="stat-number" id="stat-today-recognitions">0</div>
+              <div class="stat-label">Recognitions Today</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon stat-icon--purple">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </div>
+            <div class="stat-info">
+              <div class="stat-number" id="stat-success-rate">0%</div>
+              <div class="stat-label">Success Rate</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon stat-icon--red">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+            <div class="stat-info">
+              <div class="stat-number" id="stat-unknown-count">0</div>
+              <div class="stat-label">Unknown Detections</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="dash-card">
+            <div class="dash-card-header">
+              <h3>Recent Activity</h3>
+              <span class="live-indicator"><span class="live-dot"></span>Live</span>
+            </div>
+            <div class="activity-feed" id="activity-feed">
+              <div class="empty-state-small">No recent activity</div>
+            </div>
+          </div>
+          <div class="dash-card">
+            <div class="dash-card-header">
+              <h3>Recognition Rate</h3>
+            </div>
+            <div class="rate-chart" id="rate-chart">
+              <div class="rate-circle-wrap">
+                <svg class="rate-circle" viewBox="0 0 120 120">
+                  <defs>
+                    <linearGradient id="rateGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#007AFF"/>
+                      <stop offset="100%" stop-color="#34C759"/>
+                    </linearGradient>
+                  </defs>
+                  <circle class="rate-bg" cx="60" cy="60" r="50"/>
+                  <circle class="rate-fill" cx="60" cy="60" r="50" id="rate-circle-fill"/>
+                </svg>
+                <div class="rate-center">
+                  <span class="rate-big" id="rate-big">0%</span>
+                  <span class="rate-small">Recognition</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="dash-card">
+            <div class="dash-card-header">
+              <h3>Quick Actions</h3>
+            </div>
+            <div class="quick-actions">
+              <button class="quick-btn" onclick="App.navigate('register')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                Register New Student
+              </button>
+              <button class="quick-btn" onclick="App.navigate('recognition')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12C2 12 5 5 12 5C19 5 22 12 22 12C22 12 19 19 12 19C5 19 2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                Start Recognition
+              </button>
+              <button class="quick-btn" onclick="App.navigate('history')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                View History
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== RECOGNITION ==================== -->
+      <section class="view hidden" id="view-recognition">
+        <div class="view-header">
+          <div>
+            <h2 class="view-title">Live Recognition</h2>
+            <p class="view-subtitle">Real-time face detection and identification</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-primary" id="btn-start-recognition">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Start Camera
+            </button>
+            <button class="btn btn-ghost hidden" id="btn-stop-recognition">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+              Stop
+            </button>
+          </div>
+        </div>
+
+        <div class="recognition-layout">
+          <div class="camera-panel">
+            <div class="camera-container" id="recognition-camera-container">
+              <div class="camera-placeholder" id="recognition-placeholder">
+                <div class="placeholder-icon">
+                  <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="14" width="56" height="40" rx="6"/><circle cx="32" cy="34" r="10"/><path d="M22 14l4-6h12l4 6"/><circle cx="50" cy="22" r="2" fill="currentColor"/></svg>
+                </div>
+                <p>Click "Start Camera" to begin live recognition</p>
+              </div>
+              <video id="recognition-video" class="camera-video hidden" autoplay muted playsinline></video>
+              <canvas id="recognition-canvas" class="camera-canvas hidden"></canvas>
+              <div class="camera-ui hidden" id="recognition-ui">
+                <div class="camera-status-bar">
+                  <span class="rec-indicator"><span class="rec-dot"></span>REC</span>
+                  <span id="rec-fps">— fps</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="recognition-sidebar">
+            <div class="rec-card">
+              <h4>Detected Faces</h4>
+              <div class="detected-list" id="detected-list">
+                <div class="empty-state-small">Camera not active</div>
+              </div>
+            </div>
+            <div class="rec-card">
+              <h4>Session Stats</h4>
+              <div class="session-stats">
+                <div class="session-stat">
+                  <span class="session-label">Recognized</span>
+                  <span class="session-val" id="sess-recognized">0</span>
+                </div>
+                <div class="session-stat">
+                  <span class="session-label">Unknown</span>
+                  <span class="session-val red" id="sess-unknown">0</span>
+                </div>
+                <div class="session-stat">
+                  <span class="session-label">Session Time</span>
+                  <span class="session-val" id="sess-time">00:00</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== REGISTER ==================== -->
+      <section class="view hidden" id="view-register">
+        <div class="view-header">
+          <div>
+            <h2 class="view-title">Register Student</h2>
+            <p class="view-subtitle">Capture face samples for accurate recognition</p>
+          </div>
+        </div>
+
+        <div class="register-layout">
+          <div class="register-form-panel">
+            <!-- Step 1: Name -->
+            <div class="reg-step" id="reg-step-1">
+              <div class="reg-step-header">
+                <div class="step-num active">1</div>
+                <div>
+                  <h3>Student Information</h3>
+                  <p>Enter the student's full name</p>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="student-name-input">Full Name</label>
+                <input type="text" id="student-name-input" class="form-input" placeholder="e.g. John Smith" maxlength="60" />
+                <div class="input-hint" id="name-hint"></div>
+              </div>
+              <button class="btn btn-primary btn-full" id="btn-start-capture">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="8" width="20" height="14" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><circle cx="12" cy="14" r="3"/></svg>
+                Open Camera & Start Capture
+              </button>
+            </div>
+
+            <!-- Step 2: Guidance -->
+            <div class="reg-step hidden" id="reg-step-2">
+              <div class="reg-step-header">
+                <div class="step-num active">2</div>
+                <div>
+                  <h3>Face Capture</h3>
+                  <p>Follow the angle guides below</p>
+                </div>
+              </div>
+              <div class="angle-guides" id="angle-guides">
+                <div class="angle-guide" data-angle="front" id="guide-front">
+                  <div class="angle-icon">👁</div>
+                  <span>Front</span>
+                  <div class="angle-check hidden">✓</div>
+                </div>
+                <div class="angle-guide" data-angle="left" id="guide-left">
+                  <div class="angle-icon">◀</div>
+                  <span>Left</span>
+                  <div class="angle-check hidden">✓</div>
+                </div>
+                <div class="angle-guide" data-angle="right" id="guide-right">
+                  <div class="angle-icon">▶</div>
+                  <span>Right</span>
+                  <div class="angle-check hidden">✓</div>
+                </div>
+                <div class="angle-guide" data-angle="up" id="guide-up">
+                  <div class="angle-icon">▲</div>
+                  <span>Up</span>
+                  <div class="angle-check hidden">✓</div>
+                </div>
+                <div class="angle-guide" data-angle="down" id="guide-down">
+                  <div class="angle-icon">▼</div>
+                  <span>Down</span>
+                  <div class="angle-check hidden">✓</div>
+                </div>
+              </div>
+              <div class="reg-progress-wrap">
+                <div class="reg-progress-bar"><div class="reg-progress-fill" id="reg-progress-fill"></div></div>
+                <span id="reg-progress-text">0 / 5 samples</span>
+              </div>
+              <div class="reg-status-msg" id="reg-status-msg">Position your face in the camera</div>
+              <button class="btn btn-ghost btn-full" id="btn-cancel-reg">Cancel Registration</button>
+            </div>
+
+            <!-- Step 3: Done -->
+            <div class="reg-step hidden" id="reg-step-3">
+              <div class="reg-success">
+                <div class="success-anim">
+                  <svg viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="38" stroke="url(#sg)" stroke-width="3"/><path d="M25 40l11 11 20-20" stroke="url(#sg)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><defs><linearGradient id="sg" x1="0" y1="0" x2="80" y2="80"><stop stop-color="#10B981"/><stop offset="1" stop-color="#059669"/></linearGradient></defs></svg>
+                </div>
+                <h3 id="reg-success-name">Student Registered!</h3>
+                <p id="reg-success-detail">Face profile saved successfully with 5 samples.</p>
+                <div class="reg-success-actions">
+                  <button class="btn btn-primary" id="btn-reg-another">Register Another</button>
+                  <button class="btn btn-ghost" onclick="App.navigate('students')">View Students</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="register-camera-panel">
+            <div class="camera-container" id="reg-camera-container">
+              <div class="camera-placeholder" id="reg-placeholder">
+                <div class="placeholder-icon">
+                  <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="14" width="56" height="40" rx="6"/><circle cx="32" cy="34" r="10"/><path d="M22 14l4-6h12l4 6"/></svg>
+                </div>
+                <p>Camera will open after entering the student's name</p>
+              </div>
+              <video id="reg-video" class="camera-video hidden" autoplay muted playsinline></video>
+              <canvas id="reg-canvas" class="camera-canvas hidden"></canvas>
+              <div class="reg-overlay hidden" id="reg-overlay">
+                <div class="face-guide-frame" id="face-guide-frame">
+                  <div class="face-corner tl"></div>
+                  <div class="face-corner tr"></div>
+                  <div class="face-corner bl"></div>
+                  <div class="face-corner br"></div>
+                </div>
+                <div class="reg-direction-prompt" id="reg-direction-prompt">👁 Look straight at the camera</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== STUDENTS ==================== -->
+      <section class="view hidden" id="view-students">
+        <div class="view-header">
+          <div>
+            <h2 class="view-title">Student Management</h2>
+            <p class="view-subtitle">View, search, and manage registered students</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-primary" onclick="App.navigate('register')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Register New
+            </button>
+          </div>
+        </div>
+
+        <div class="students-controls">
+          <div class="search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="student-search" class="search-input" placeholder="Search students by name..." />
+          </div>
+          <div class="students-count-wrap">
+            <span id="students-count-label">0 students</span>
+          </div>
+        </div>
+
+        <div class="students-grid" id="students-grid">
+          <div class="empty-state">
+            <div class="empty-icon">
+              <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M32 28a12 12 0 1 0 0-24 12 12 0 0 0 0 24Z"/><path d="M8 60c0-13.25 10.75-24 24-24s24 10.75 24 24"/></svg>
+            </div>
+            <h3>No Students Registered</h3>
+            <p>Register your first student to get started.</p>
+            <button class="btn btn-primary" onclick="App.navigate('register')">Register First Student</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Edit Student Modal -->
+      <div id="edit-modal" class="modal-overlay hidden">
+        <div class="modal-box">
+          <h3>Edit Student</h3>
+          <input type="hidden" id="edit-student-id" />
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="edit-student-name" class="form-input" maxlength="60" />
+          </div>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" id="edit-cancel">Cancel</button>
+            <button class="btn btn-primary" id="edit-save">Save Changes</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== HISTORY ==================== -->
+      <section class="view hidden" id="view-history">
+        <div class="view-header">
+          <div>
+            <h2 class="view-title">Recognition History</h2>
+            <p class="view-subtitle">Log of all face recognition events</p>
+          </div>
+          <div class="header-actions">
+            <select id="history-filter-student" class="form-select">
+              <option value="">All Students</option>
+            </select>
+            <input type="date" id="history-filter-date" class="form-input date-input" />
+            <button class="btn btn-ghost" id="btn-clear-history">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+              Clear All
+            </button>
+          </div>
+        </div>
+
+        <div class="history-table-wrap">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Confidence</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody">
+              <tr><td colspan="5" class="table-empty">No recognition history yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="history-footer">
+          <span id="history-count-label">0 records</span>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Scripts -->
+  <script src="js/api.js"></script>
+  <script src="js/camera.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/registration.js"></script>
+  <script src="js/recognition.js"></script>
+  <script src="js/students.js"></script>
+  <script src="js/history.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
